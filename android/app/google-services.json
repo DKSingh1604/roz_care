@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "930217827217",
+    "project_id": "roz-care",
+    "storage_bucket": "roz-care.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:930217827217:android:004a09ca62adccc16a5830",
+        "android_client_info": {
+          "package_name": "com.example.roz_care"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "930217827217-p79k47ss7c8jfguvm4jenlb7hpf3u10f.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDw6HdA4V_7RRLuAdtuVyIteG-lezwo_vU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "930217827217-p79k47ss7c8jfguvm4jenlb7hpf3u10f.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "930217827217-vvv8alvgee3uavtgkg02pibo8phrbf4d.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.rozCare"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
