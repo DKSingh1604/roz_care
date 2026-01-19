@@ -1,11 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:rozcare/utils/backend_status.dart';
 
 class AuthService {
   bool get _enabled => BackendStatus.isFirebaseAvailable;
   FirebaseAuth get _auth => FirebaseAuth.instance;
+  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email', 'profile']);
 
   // Stream of auth changes
   Stream<User?> get authStateChanges =>
@@ -53,6 +54,40 @@ class AuthService {
   // Sign out
   Future<void> signOut() async {
     if (!_enabled) return;
-    await _auth.signOut();
+    try {
+      await _googleSignIn.signOut();
+      await _auth.signOut();
+    } catch (e) {
+      debugPrint('Error signing out: $e');
+    }
+  }
+
+  // Sign in with Google
+  Future<User?> signInWithGoogle() async {
+    if (!_enabled) {
+      final ex = Exception(
+          'Backend not connected. Open the Firebase panel in Dreamflow to complete setup.');
+      debugPrint('Error signing in with Google: $ex');
+      throw ex;
+    }
+    try {
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+      if (googleUser == null) return null; // User canceled
+
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+
+      final OAuthCredential credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      final UserCredential userCredential =
+          await _auth.signInWithCredential(credential);
+      return userCredential.user;
+    } catch (e) {
+      debugPrint('Error signing in with Google: $e');
+      rethrow;
+    }
   }
 }

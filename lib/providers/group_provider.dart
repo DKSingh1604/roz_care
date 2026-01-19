@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../services/firestore_service.dart';
@@ -9,6 +10,7 @@ class GroupProvider extends ChangeNotifier {
   List<GroupModel> _userGroups = [];
   GroupModel? _selectedGroup;
   bool _isLoading = false;
+  StreamSubscription<List<GroupModel>>? _groupSubscription;
 
   GroupProvider(this._firestoreService);
 
@@ -17,13 +19,21 @@ class GroupProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
 
   void listenToGroups(List<String> groupIds) {
+    _groupSubscription?.cancel();
+    _groupSubscription = null;
+
     if (groupIds.isEmpty) {
       _userGroups = [];
+      _isLoading = false;
       notifyListeners();
       return;
     }
 
-    _firestoreService.getUserGroupsStream(groupIds).listen((groups) {
+    _isLoading = true;
+    notifyListeners();
+
+    _groupSubscription =
+        _firestoreService.getUserGroupsStream(groupIds).listen((groups) {
       _userGroups = groups;
       if (_selectedGroup == null && groups.isNotEmpty) {
         _selectedGroup = groups.first; // Default to first group
@@ -34,8 +44,21 @@ class GroupProvider extends ChangeNotifier {
             orElse: () => groups.first);
         _selectedGroup = updatedGroup;
       }
+      _isLoading = false;
       notifyListeners();
+    }, onError: (e) {
+      debugPrint("Error listening to groups: $e");
+      _isLoading = false;
+      notifyListeners();
+      _groupSubscription?.cancel(); // Stop retrying on fatal error
+      _groupSubscription = null;
     });
+  }
+
+  @override
+  void dispose() {
+    _groupSubscription?.cancel();
+    super.dispose();
   }
 
   void selectGroup(String groupId) {
@@ -52,7 +75,7 @@ class GroupProvider extends ChangeNotifier {
 
     try {
       final String groupId =
-          const Uuid().v4().substring(0, 8).toUpperCase(); // Simple 8 char code
+          const Uuid().v4().substring(0, 8).toUpperCase(); // 8 char code
       debugPrint('GroupProvider: Generated groupId: $groupId');
 
       final newGroup = GroupModel(

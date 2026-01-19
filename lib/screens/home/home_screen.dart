@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -15,16 +16,23 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  List<String>? _lastGroupIds;
+
   @override
-  void initState() {
-    super.initState();
-    // Initialize data listeners
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final user = context.read<AuthProvider>().userModel;
-      if (user != null) {
-        context.read<GroupProvider>().listenToGroups(user.groupIds);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final user = context.watch<AuthProvider>().userModel;
+    if (user != null) {
+      if (!listEquals(_lastGroupIds, user.groupIds)) {
+        _lastGroupIds = List.from(user.groupIds);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            context.read<GroupProvider>().listenToGroups(user.groupIds);
+          }
+        });
       }
-    });
+    }
   }
 
   @override
@@ -36,7 +44,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final group = groupProvider.selectedGroup;
 
     if (groupProvider.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
     }
 
     if (group == null) {

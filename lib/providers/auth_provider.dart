@@ -43,6 +43,10 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }, onError: (e) {
       debugPrint('Error fetching user model: $e');
+      if (e.toString().contains("User not found")) {
+        debugPrint('User data missing for auth account. Force signing out.');
+        signOut();
+      }
     });
   }
 
@@ -76,6 +80,30 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> signOut() async {
     await _authService.signOut();
+  }
+
+  Future<void> signInWithGoogle() async {
+    try {
+      User? user = await _authService.signInWithGoogle();
+      if (user != null) {
+        // Check if user exists in Firestore
+        final existingUser = await _firestoreService.getUser(user.uid);
+        if (existingUser == null) {
+          // New user via Google, create Firestore doc
+          final newUser = UserModel(
+            uid: user.uid,
+            name: user.displayName ?? 'User',
+            email: user.email ?? '',
+            timezone: 'UTC', // Defaulting to UTC for Google Sign In
+            groupIds: [],
+            createdAt: DateTime.now(),
+          );
+          await _firestoreService.createUser(newUser);
+        }
+      }
+    } catch (e) {
+      rethrow;
+    }
   }
 
   @override
